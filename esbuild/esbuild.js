@@ -148,7 +148,12 @@ async function execute() {
 		run_build_command_for_apps(APPS);
 		if (APPS.includes("frappe")) {
 			run_frontend_build("studio", path.resolve(__dirname, "..", "studio", "frontend"));
-			run_frontend_build("flow", path.resolve(__dirname, "..", "flow"));
+			// <DFP Flow is off unless "ae_enable_flow" is in common_site_config.json (see _load_app_hooks() in frappe/__init__.py): without it, its island isn't built, which saves its yarn install and vite build
+			// run_frontend_build("flow", path.resolve(__dirname, "..", "flow"));
+			if (require("../node_utils").get_conf().ae_enable_flow) {
+				run_frontend_build("flow", path.resolve(__dirname, "..", "flow"));
+			}
+			// DFP>
 		}
 	}
 	if (!WATCH_MODE) {

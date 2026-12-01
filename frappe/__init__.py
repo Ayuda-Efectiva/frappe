@@ -965,11 +965,38 @@ def get_doc_hooks():
 	return local.doc_events_hooks
 
 
+# <DFP Flow, frappe's AI agent platform, is off unless "ae_enable_flow" is set in site_config.json or common_site_config.json.
+# Without it, _load_app_hooks() drops every hook that points into frappe.flow, except the permission ones, which only filter.
+# Hooks are cached: changing the key needs `bench clear-cache` and restarting the bench processes.
+# The same key is read by the desk boot (frappe/sessions.py), the desk's Flow buttons (flow.js) and the build (esbuild/esbuild.js).
+_AE_FLOW_HOOK_PREFIX = "frappe.flow."
+_AE_FLOW_KEPT_HOOKS = ("has_permission", "permission_query_conditions")
+
+
+def _ae_without_flow_hooks(value):
+	"""Return a hook's value without its dotted paths into frappe.flow, in its dicts at any depth.
+
+	A lone path becomes [], which append_hook() adds as nothing."""
+	if isinstance(value, str):
+		return [] if value.startswith(_AE_FLOW_HOOK_PREFIX) else value
+	if isinstance(value, dict):
+		return {key: _ae_without_flow_hooks(item) for key, item in value.items()}
+	if isinstance(value, list | tuple):
+		return [item for item in value if not (isinstance(item, str) and item.startswith(_AE_FLOW_HOOK_PREFIX))]
+	return value
+
+
+# DFP>
+
+
 def _load_app_hooks(app_name: str | None = None):
 	import types
 
 	hooks = {}
 	apps = [app_name] if app_name else get_installed_apps(_ensure_on_bench=True)
+	# <DFP see _ae_without_flow_hooks()
+	flow_enabled = local.conf.get("ae_enable_flow")
+	# DFP>
 
 	for app in apps:
 		try:
@@ -983,6 +1010,10 @@ def _load_app_hooks(app_name: str | None = None):
 
 		for key, value in inspect.getmembers(app_hooks, predicate=_is_valid_hook):
 			if not key.startswith("_"):
+				# <DFP see _ae_without_flow_hooks()
+				if not flow_enabled and key not in _AE_FLOW_KEPT_HOOKS:
+					value = _ae_without_flow_hooks(value)
+				# DFP>
 				append_hook(hooks, key, value)
 	return hooks
 

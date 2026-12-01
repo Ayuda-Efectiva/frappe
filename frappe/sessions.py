@@ -195,7 +195,11 @@ def get():
 		bootinfo["metadata_version"] = reset_metadata_version()
 
 	bootinfo.notes = get_unseen_notes()
-	bootinfo.flow_enabled = is_flow_enabled()
+	# <DFP Flow is off unless "ae_enable_flow" (see _load_app_hooks() in frappe/__init__.py): without it, no Flow code runs on the desk boot, and flow.js reads the key to hide the desk's Flow buttons
+	# bootinfo.flow_enabled = is_flow_enabled()
+	bootinfo.ae_enable_flow = bool(frappe.conf.ae_enable_flow)
+	bootinfo.flow_enabled = bootinfo.ae_enable_flow and is_flow_enabled()
+	# DFP>
 	bootinfo.notification_unread_count = frappe.db.count(
 		"Notification Log", {"read": 0, "for_user": frappe.session.user}
 	)

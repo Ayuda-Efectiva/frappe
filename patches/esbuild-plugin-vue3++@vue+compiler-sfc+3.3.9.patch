@@ -1,7 +1,7 @@
-diff --git a/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js b/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js
+diff --git a/node_modules/esbuild-plugin-vue3/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js b/node_modules/esbuild-plugin-vue3/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js
 index cc2298d..b81db5a 100644
---- a/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js
-+++ b/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js
+--- a/node_modules/esbuild-plugin-vue3/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js
++++ b/node_modules/esbuild-plugin-vue3/node_modules/@vue/compiler-sfc/dist/compiler-sfc.cjs.js
 @@ -11172,6 +11172,35 @@ var merge$1 = /*@__PURE__*/getDefaultExportFromCjs(mergeSourceMap);
  
  const scss = (source, map, options, load = require) => {
