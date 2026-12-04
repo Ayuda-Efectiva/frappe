@@ -7,7 +7,12 @@ module.exports = {
 	name: "frappe-vue-style",
 	setup(build) {
 		build.initialOptions.write = false;
-		build.onEnd(async (result) => {
+		// <DFP onEnd is synchronous: esbuild 0.14 drops a build's plugin callbacks when its response arrives and only takes them back, in watch mode, once every onEnd has resolved, so a rebuild that the watcher starts while an onEnd awaits I/O finds no vue plugin and fails with `No loader is configured for ".vue" files`; sync writes leave no event-loop turn in which that can happen.
+		// build.onEnd(async (result) => {
+		build.onEnd((result) => {
+			// a failed build has neither metafile nor outputFiles, and there is nothing to write
+			if (result.errors.length) return;
+			// DFP>
 			let files = get_files(result.metafile.outputs);
 			let keys = Object.keys(files);
 			// process everything before writing anything: the rename below also
@@ -65,12 +70,18 @@ module.exports = {
 			}
 			// awaited: onEnd resolves before the next plugin (cleanup) globs the
 			// dir, and before the build's process.exit can drop pending writes
-			await Promise.all(
-				result.outputFiles.map((out) => {
-					fs.mkdirSync(path.dirname(out.path), { recursive: true });
-					return fs.promises.writeFile(out.path, out.contents);
-				})
-			);
+			// <DFP written synchronously rather than awaited, which keeps both guarantees above and closes the race described in the note on onEnd
+			// await Promise.all(
+			// 	result.outputFiles.map((out) => {
+			// 		fs.mkdirSync(path.dirname(out.path), { recursive: true });
+			// 		return fs.promises.writeFile(out.path, out.contents);
+			// 	})
+			// );
+			for (let out of result.outputFiles) {
+				fs.mkdirSync(path.dirname(out.path), { recursive: true });
+				fs.writeFileSync(out.path, out.contents);
+			}
+			// DFP>
 		});
 	},
 };
