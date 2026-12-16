@@ -478,8 +478,14 @@ def validate_ip_address(user):
 	checked for those
 	"""
 	request = getattr(frappe.local, "request", None)
-	if request is not None and request.path.startswith("/api/method/frappe.realtime."):
+	# <DFP `cmd` decides what runs, whatever the path says (application() in frappe/app.py): without the last condition, adding it to a realtime path skips restrict_ip for any method and for the login
+	if (
+		request is not None
+		and request.path.startswith("/api/method/frappe.realtime.")
+		and not frappe.form_dict.get("cmd")
+	):
 		return True
+	# DFP>
 
 	try:
 		user_info = frappe.get_cached_doc("User", user)
