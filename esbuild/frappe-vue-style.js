@@ -7,7 +7,8 @@ module.exports = {
 	name: "frappe-vue-style",
 	setup(build) {
 		build.initialOptions.write = false;
-		// <DFP onEnd is synchronous: esbuild 0.14 drops a build's plugin callbacks when its response arrives and only takes them back, in watch mode, once every onEnd has resolved, so a rebuild that the watcher starts while an onEnd awaits I/O finds no vue plugin and fails with `No loader is configured for ".vue" files`; sync writes leave no event-loop turn in which that can happen.
+		// <DFP onEnd is synchronous, which shortens but does not close the window in which esbuild 0.14 has no plugins registered for a build that has just answered, and in which a rebuild already under way fails with `No loader is configured for ".vue" files` or `Do not know how to load path: sfc-script:…`.
+		// What closes that window is patches/esbuild+0.14.54.patch.
 		// build.onEnd(async (result) => {
 		build.onEnd((result) => {
 			// a failed build has neither metafile nor outputFiles, and there is nothing to write
@@ -70,7 +71,7 @@ module.exports = {
 			}
 			// awaited: onEnd resolves before the next plugin (cleanup) globs the
 			// dir, and before the build's process.exit can drop pending writes
-			// <DFP written synchronously rather than awaited, which keeps both guarantees above and closes the race described in the note on onEnd
+			// <DFP written synchronously rather than awaited, which keeps both guarantees above
 			// await Promise.all(
 			// 	result.outputFiles.map((out) => {
 			// 		fs.mkdirSync(path.dirname(out.path), { recursive: true });

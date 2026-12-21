@@ -1,0 +1,32 @@
+diff --git a/node_modules/esbuild/lib/main.js b/node_modules/esbuild/lib/main.js
+index 35c5552..df0f9b5 100644
+--- a/node_modules/esbuild/lib/main.js
++++ b/node_modules/esbuild/lib/main.js
+@@ -1261,7 +1261,18 @@ function createChannel(streamIn) {
+         warnings: replaceDetailsInMessages(response.warnings, details)
+       };
+       copyResponseToResult(response, result);
++      // <DFP keep this build's plugin callbacks registered while its onEnd callbacks run, and release them only after the watch has taken its own ref.
++      // The response's own unref drops them, and the watch refs them back only once every onEnd is done, so the requests of a rebuild already under way when the response is read got `{}`: that rebuild failed with `No loader is configured for ".vue" files` or `Do not know how to load path: sfc-script:…`, which `bench watch` hit at a cold start, when the island watchers write right after the first build.
++      refs.ref();
+       runOnEndCallbacks(result, logPluginError, () => {
++        try {
++          afterOnEndCallbacks();
++        } finally {
++          refs.unref();
++        }
++      });
++      function afterOnEndCallbacks() {
++      // DFP>
+         if (result.errors.length > 0) {
+           return callback2(failureErrorWithLog("Build failed", result.errors, result.warnings), null);
+         }
+@@ -1343,7 +1354,7 @@ function createChannel(streamIn) {
+           result.stop = stop;
+         }
+         callback2(null, result);
+-      });
++      } // DFP end of afterOnEndCallbacks()
+     };
+     if (write && streamIn.isWriteUnavailable)
+       throw new Error(`The "write" option is unavailable in this environment`);
