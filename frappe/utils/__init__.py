@@ -280,8 +280,9 @@ def validate_email_address(email_str, throw=False):
 		if "undisclosed-recipient" in addr:
 			continue
 
-		match = EMAIL_MATCH_PATTERN.match(addr)
-		if not match:
+		# <DFP match() only anchored the start since b5f22227aba, so "a@example.invalid'/**/OR/**/1#" passed; upstream develop already uses fullmatch(), and this goes away when version-16 gets it
+		if not EMAIL_MATCH_PATTERN.fullmatch(addr):
+			# DFP>
 			if throw:
 				frappe.throw(
 					frappe._("{0} is not a valid Email Address").format(frappe.utils.escape_html(addr)),
