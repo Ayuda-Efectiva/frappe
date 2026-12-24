@@ -118,6 +118,13 @@ def get_pdf(html, options=None, output: PdfWriter | None = None, smart_shrinking
 
 	options.update({"disable-javascript": "", "disable-local-file-access": ""})
 
+	# <DFP no network but our own host, as report_to_pdf() already does: sanitize_html() lets an unclosed tag through, so a donor could put an <iframe src=http://169.254.169.254/… in a ToDo of their own, print it with download_pdf() and read the answer in the PDF
+	from frappe.utils.print_format import _pdf_bypass_proxy_hosts
+
+	options.setdefault("proxy", "http://0.0.0.0:0")
+	options.setdefault("bypass-proxy-for", _pdf_bypass_proxy_hosts())
+	# DFP>
+
 	filedata = ""
 	if not smart_shrinking and Version(get_wkhtmltopdf_version()) > Version("0.12.3"):
 		options.update({"disable-smart-shrinking": ""})
